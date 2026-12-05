@@ -1,0 +1,34 @@
+database/*.sqbpro
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environnement virtuel
+.venv/
+venv/
+
+# Variables et secrets
+.env
+.env.*
+
+# Base de données
+database/*.db
+database/*.sqbpro
+
+# Node.js
+node_modules/
+
+# Build
+dist/
+build/
+
+# IDE
+.vscode/
+
+# Fichiers sensibles et temporaires
+*.sqlite
+*.sqlite3
+*.log
+.DS_Store
