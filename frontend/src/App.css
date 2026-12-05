@@ -897,3 +897,130 @@ footer p, footer > span {
   font-size: 28px;
   cursor: pointer;
 }
+
+
+/* MY ORDERS */
+
+.orders-section {
+  padding: 80px 10%;
+  background: #0d1020;
+  border-top: 1px solid var(--border);
+  min-height: 350px;
+}
+
+.orders-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.order-card {
+  padding: 25px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.order-header h3 {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.order-header span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.order-status {
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #a1a1aa20;
+  color: #d4d4d8 !important;
+  text-transform: capitalize;
+  font-weight: 700;
+}
+
+.order-status.expired {
+  background: #ef444420;
+  color: #fca5a5 !important;
+}
+
+.order-status.pending_payment {
+  background: #f59e0b20;
+  color: #fbbf24 !important;
+}
+
+.order-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 0;
+}
+
+.order-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.order-item strong {
+  white-space: nowrap;
+  color: white;
+}
+
+.order-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 17px;
+  border-top: 1px solid var(--border);
+  font-size: 16px;
+}
+
+.order-total strong {
+  color: var(--purple);
+}
+
+.order-delivery {
+  margin-top: 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.orders-section > p {
+  color: var(--muted);
+  text-align: center;
+  padding: 30px;
+}
+
+@media (max-width: 650px) {
+  .orders-section {
+    padding: 55px 6%;
+  }
+
+  .order-card {
+    padding: 18px;
+  }
+
+  .order-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .order-item {
+    font-size: 12px;
+  }
+}
