@@ -16,6 +16,11 @@ function App() {
   const [ordersError, setOrdersError] = useState('')
   const [showOrders, setShowOrders] = useState(false)
 
+  const [piUser, setPiUser] = useState(null)
+  const [piAccessToken, setPiAccessToken] = useState(null)
+  const [piLoginLoading, setPiLoginLoading] = useState(false)
+  const [piLoginError, setPiLoginError] = useState('')
+
   useEffect(() => {
     const fetchProducts = async () => {
       try {
@@ -145,6 +150,62 @@ function App() {
       setOrdersLoading(false)
     }
   }
+
+  const handlePiLogin = async () => {
+    try {
+      setPiLoginLoading(true)
+      setPiLoginError('')
+
+      if (!window.Pi) {
+        throw new Error('Le SDK Pi est indisponible.')
+      }
+
+      const auth = await window.Pi.authenticate(
+        ['username'],
+        (payment) => {
+          console.warn(
+            'Paiement Pi incomplet détecté :',
+            payment.identifier
+          )
+        }
+      )
+
+      const response = await fetch(`${API_URL}/auth/verify`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    accessToken: auth.accessToken,
+  }),
+})
+
+const verifiedUser = await response.json()
+
+if (!response.ok) {
+  throw new Error(
+    verifiedUser.detail || 'Échec de la vérification Pi.'
+  )
+}
+
+if (!verifiedUser.authenticated) {
+  throw new Error('Identité Pi non confirmée par TechShop.')
+}
+
+setPiUser(auth.user)
+setPiAccessToken(auth.accessToken)
+
+console.log('Utilisateur vérifié par le backend :', verifiedUser)
+
+      console.log('Connexion Pi réussie :', auth.user.username)
+
+    } catch (err) {
+      console.error('Erreur de connexion Pi :', err)
+      setPiLoginError(err.message || 'Échec de la connexion Pi.')
+    } finally {
+      setPiLoginLoading(false)
+    }
+  }
   return (
     <div className="app">
       <header className="navbar">
@@ -174,337 +235,348 @@ function App() {
           >
             🛒 <span>Cart ({cart.reduce((total, item) => total + item.quantity, 0)})</span>
           </button>
-          <button className="login-button">
-            π Connexion
+          <button
+            className="login-button"
+            onClick={handlePiLogin}
+            disabled={piLoginLoading}
+          >
+            {piLoginLoading
+              ? 'Connexion...'
+              : piUser
+                ? `π ${piUser.username}`
+                : 'π Connexion'}
           </button>
         </div>
+        {piLoginError && (
+          <p role="alert">{piLoginError}</p>
+      )}
       </header>
 
       <main>
         {!showOrders && (
-        <>
-      <section className="hero-section" id="home">
-        <div className="hero-content">
-          <span className="eyebrow">✦ TECHNOLOGIE & INNOVATION</span>
+          <>
+            <section className="hero-section" id="home">
+              <div className="hero-content">
+                <span className="eyebrow">✦ TECHNOLOGIE & INNOVATION</span>
 
-          <h1>
-            Technology
-            <br />
-            <span>at your fingertips.</span>
-          </h1>
+                <h1>
+                  Technology
+                  <br />
+                  <span>at your fingertips.</span>
+                </h1>
 
-          <p>
-            Discover the new shopping experience.
-            Select your favorite tech products
-            and pay simply with Pi Network.
-          </p>
+                <p>
+                  Discover the new shopping experience.
+                  Select your favorite tech products
+                  and pay simply with Pi Network.
+                </p>
 
-          <a href="#products" className="primary-button">
-            Explore the store <span>→</span>
-          </a>
+                <a href="#products" className="primary-button">
+                  Explore the store <span>→</span>
+                </a>
 
-          <div className="hero-stats">
-            <div>
-              <strong>Pi</strong>
-              <span>Paiement en Pi</span>
-            </div>
-            <div>
-              <strong>100%</strong>
-              <span>Digital Experience</span>
-            </div>
-            <div>
-              <strong>24/7</strong>
-              <span>Online Store</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="hero-visual">
-          <div className="glow"></div>
-          <div className="floating-tag">✦ Powered by Pi Network</div>
-          <div className="pi-image-container">
-            <img
-              src="/images/pi-network.jpg"
-              alt="Pi Network"
-              className="pi-network-image"
-            />
-          </div>
-
-        </div>
-      </section>
-
-      <section className="products-section" id="products">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">OUR SELECTION</span>
-            <h2>Our Products</h2>
-            <p>Discover our technological catalog.</p>
-          </div>
-          <span className="product-count">
-            {products.length} product(s)
-          </span>
-        </div>
-
-        <div className="product-grid">
-          {loading ? (
-            <p>Loading products...</p>
-          ) : error ? (
-            <p role="alert">{error}</p>
-          ) : products.length === 0 ? (
-            <p>No products available at the moment.</p>
-          ) : (
-            products.map((product) => (
-
-              <article className="product-card" key={product.id}>
-                <div className="product-image">
-                  <span className="product-badge">
-                    {product.stock_quantity > 0 ? 'Available' : 'Out of Stock'}
-                  </span>
-
-                  {product.image_url && (
-                    <img src={product.image_url} alt={product.name} />
-                  )}
-                </div>
-
-                <div className="product-info">
-                  <span className="product-category">Technologie</span>
-                  <h3>{product.name}</h3>
-                  <p>{product.description}</p>
-
-                  <div className="product-bottom">
-                    <div className="price">
-                      <strong>{product.price_pi}</strong>
-                      <span>π</span>
-                    </div>
-
-                    <div className="product-actions">
-                      <button
-                        className="add-button"
-                        onClick={() => addToCart(product)}
-                        disabled={product.stock_quantity <= 0}
-                      >
-                        + Add to Cart
-                      </button>
-
-                      <button
-                        className="details-button"
-                        onClick={() => setSelectedProduct(product)}
-                      >
-                        Details
-                      </button>
-                    </div>
+                <div className="hero-stats">
+                  <div>
+                    <strong>Pi</strong>
+                    <span>Paiement en Pi</span>
+                  </div>
+                  <div>
+                    <strong>100%</strong>
+                    <span>Digital Experience</span>
+                  </div>
+                  <div>
+                    <strong>24/7</strong>
+                    <span>Online Store</span>
                   </div>
                 </div>
-              </article>
+              </div>
 
-            ))
-          )}
-        </div>
-      </section>
-
-      <section className="about-section" id="about">
-        <span className="eyebrow">OUR ENGAGEMENT</span>
-        <h2>A new way to shop.</h2>
-        <p>
-          TechShop Pi Edition combines e-commerce
-          and the Pi Network ecosystem to offer a simple and modern
-          shopping experience.
-        </p>
-      </section>
-    </>
-  )
-}
-
-{
-  showOrders && (
-    <section className="orders-section" id="orders">
-      <div className="section-heading">
-        <div>
-          <span className="eyebrow">CUSTOMER ACCOUNT</span>
-          <h2>My Orders</h2>
-          <p>Track your purchases on TechShop Pi Edition.</p>
-        </div>
-
-        <button
-          className="details-button"
-          onClick={() => setShowOrders(false)}
-        >
-          ← Back to Store
-        </button>
-      </div>
-
-      {ordersLoading ? (
-        <p>Loading your orders...</p>
-      ) : ordersError ? (
-        <p role="alert">{ordersError}</p>
-      ) : orders.length === 0 ? (
-        <p>You haven't placed any orders yet.</p>
-      ) : (
-        <div className="orders-list">
-          {orders.map((order) => (
-            <article className="order-card" key={order.id}>
-              <div className="order-header">
-                <div>
-                  <h3>{order.order_number}</h3>
-                  <span>
-                    {new Date(order.created_at).toLocaleDateString()}
-                  </span>
+              <div className="hero-visual">
+                <div className="glow"></div>
+                <div className="floating-tag">✦ Powered by Pi Network</div>
+                <div className="pi-image-container">
+                  <img
+                    src="/images/pi-network.jpg"
+                    alt="Pi Network"
+                    className="pi-network-image"
+                  />
                 </div>
 
-                <span className={`order-status ${order.status}`}>
-                  {order.status.replaceAll('_', ' ')}
+              </div>
+            </section>
+
+            <section className="products-section" id="products">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">OUR SELECTION</span>
+                  <h2>Our Products</h2>
+                  <p>Discover our technological catalog.</p>
+                </div>
+                <span className="product-count">
+                  {products.length} product(s)
                 </span>
               </div>
 
-              <div className="order-items">
-                {order.items.map((item) => (
-                  <div className="order-item" key={item.id}>
-                    <span>{item.product_name} × {item.quantity}</span>
-                    <strong>{Number(item.subtotal_pi).toFixed(2)} π</strong>
-                  </div>
-                ))}
-              </div>
+              <div className="product-grid">
+                {loading ? (
+                  <p>Loading products...</p>
+                ) : error ? (
+                  <p role="alert">{error}</p>
+                ) : products.length === 0 ? (
+                  <p>No products available at the moment.</p>
+                ) : (
+                  products.map((product) => (
 
-              <div className="order-total">
-                <span>Total</span>
-                <strong>{Number(order.total_pi).toFixed(2)} π</strong>
-              </div>
+                    <article className="product-card" key={product.id}>
+                      <div className="product-image">
+                        <span className="product-badge">
+                          {product.stock_quantity > 0 ? 'Available' : 'Out of Stock'}
+                        </span>
 
-              <p className="order-delivery">
-                Delivery: {order.shipping_city}, {order.shipping_country}
+                        {product.image_url && (
+                          <img src={product.image_url} alt={product.name} />
+                        )}
+                      </div>
+
+                      <div className="product-info">
+                        <span className="product-category">Technologie</span>
+                        <h3>{product.name}</h3>
+                        <p>{product.description}</p>
+
+                        <div className="product-bottom">
+                          <div className="price">
+                            <strong>{product.price_pi}</strong>
+                            <span>π</span>
+                          </div>
+
+                          <div className="product-actions">
+                            <button
+                              className="add-button"
+                              onClick={() => addToCart(product)}
+                              disabled={product.stock_quantity <= 0}
+                            >
+                              + Add to Cart
+                            </button>
+
+                            <button
+                              className="details-button"
+                              onClick={() => setSelectedProduct(product)}
+                            >
+                              Details
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+
+                  ))
+                )}
+              </div>
+            </section>
+
+            <section className="about-section" id="about">
+              <span className="eyebrow">OUR ENGAGEMENT</span>
+              <h2>A new way to shop.</h2>
+              <p>
+                TechShop Pi Edition combines e-commerce
+                and the Pi Network ecosystem to offer a simple and modern
+                shopping experience.
               </p>
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
+            </section>
+          </>
+        )
+        }
 
-{
-  showCart && (
-    <div className="cart-overlay" onClick={() => setShowCart(false)}>
-      <div className="cart-drawer" onClick={(e) => e.stopPropagation()}>
+        {
+          showOrders && (
+            <section className="orders-section" id="orders">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">CUSTOMER ACCOUNT</span>
+                  <h2>My Orders</h2>
+                  <p>Track your purchases on TechShop Pi Edition.</p>
+                </div>
 
-        <div className="cart-header">
-          <h2>Shopping Cart</h2>
-          <button onClick={() => setShowCart(false)}>✕</button>
-        </div>
+                <button
+                  className="details-button"
+                  onClick={() => setShowOrders(false)}
+                >
+                  ← Back to Store
+                </button>
+              </div>
 
-        {cart.length === 0 ? (
-          <p className="empty-cart">Your cart is empty.</p>
-        ) : (
-          <>
-            <div className="cart-items">
-              {cart.map((item) => (
-                <div className="cart-item" key={item.id}>
+              {ordersLoading ? (
+                <p>Loading your orders...</p>
+              ) : ordersError ? (
+                <p role="alert">{ordersError}</p>
+              ) : orders.length === 0 ? (
+                <p>You haven't placed any orders yet.</p>
+              ) : (
+                <div className="orders-list">
+                  {orders.map((order) => (
+                    <article className="order-card" key={order.id}>
+                      <div className="order-header">
+                        <div>
+                          <h3>{order.order_number}</h3>
+                          <span>
+                            {new Date(order.created_at).toLocaleDateString()}
+                          </span>
+                        </div>
 
-                  <img src={item.image_url} alt={item.name} />
+                        <span className={`order-status ${order.status}`}>
+                          {order.status.replaceAll('_', ' ')}
+                        </span>
+                      </div>
 
-                  <div className="cart-item-info">
-                    <h3>{item.name}</h3>
-                    <p>{item.price_pi} π</p>
+                      <div className="order-items">
+                        {order.items.map((item) => (
+                          <div className="order-item" key={item.id}>
+                            <span>{item.product_name} × {item.quantity}</span>
+                            <strong>{Number(item.subtotal_pi).toFixed(2)} π</strong>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="order-total">
+                        <span>Total</span>
+                        <strong>{Number(order.total_pi).toFixed(2)} π</strong>
+                      </div>
+
+                      <p className="order-delivery">
+                        Delivery: {order.shipping_city}, {order.shipping_country}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )
+        }
+
+        {
+          showCart && (
+            <div className="cart-overlay" onClick={() => setShowCart(false)}>
+              <div className="cart-drawer" onClick={(e) => e.stopPropagation()}>
+
+                <div className="cart-header">
+                  <h2>Shopping Cart</h2>
+                  <button onClick={() => setShowCart(false)}>✕</button>
+                </div>
+
+                {cart.length === 0 ? (
+                  <p className="empty-cart">Your cart is empty.</p>
+                ) : (
+                  <>
+                    <div className="cart-items">
+                      {cart.map((item) => (
+                        <div className="cart-item" key={item.id}>
+
+                          <img src={item.image_url} alt={item.name} />
+
+                          <div className="cart-item-info">
+                            <h3>{item.name}</h3>
+                            <p>{item.price_pi} π</p>
 
 
-                    <div className="quantity-controls">
-                      <button
-                        onClick={() => updateCartItem(item.id, item.quantity - 1)}
-                      >
-                        −
-                      </button>
+                            <div className="quantity-controls">
+                              <button
+                                onClick={() => updateCartItem(item.id, item.quantity - 1)}
+                              >
+                                −
+                              </button>
 
-                      <span>{item.quantity}</span>
+                              <span>{item.quantity}</span>
 
-                      <button
-                        onClick={() => updateCartItem(item.id, item.quantity + 1)}
-                      >
-                        +
-                      </button>
+                              <button
+                                onClick={() => updateCartItem(item.id, item.quantity + 1)}
+                              >
+                                +
+                              </button>
+                            </div>
+
+                          </div>
+
+                          <strong>{(Number(item.price_pi) * item.quantity).toFixed(2)} π</strong>
+
+                        </div>
+                      ))}
                     </div>
 
-                  </div>
+                    <div className="cart-footer">
+                      <div className="cart-total">
+                        <span>Total</span>
+                        <strong>
+                          {cart.reduce(
+                            (total, item) =>
+                              total + Number(item.price_pi) * item.quantity,
+                            0
+                          ).toFixed(2)} π
+                        </strong>
+                      </div>
 
-                  <strong>{(Number(item.price_pi) * item.quantity).toFixed(2)} π</strong>
+                      <button className="checkout-button">
+                        Proceed to Checkout
+                      </button>
+                    </div>
+                  </>
+                )}
 
-                </div>
-              ))}
-            </div>
-
-            <div className="cart-footer">
-              <div className="cart-total">
-                <span>Total</span>
-                <strong>
-                  {cart.reduce(
-                    (total, item) =>
-                      total + Number(item.price_pi) * item.quantity,
-                    0
-                  ).toFixed(2)} π
-                </strong>
               </div>
-
-              <button className="checkout-button">
-                Proceed to Checkout
-              </button>
             </div>
-          </>
-        )}
-
-      </div>
-    </div>
-  )
-}
+          )
+        }
       </main >
 
-  <footer>
-    <a href="#home" className="brand">
-      <span className="brand-icon">T</span>
-      <span>TechShop<span className="brand-pi"> π</span></span>
-    </a>
-    <p>© 2026 TechShop Pi Edition. All rights reserved.</p>
-    <span>Powered by Pi Network π</span>
-  </footer>
+      <footer>
+        <a href="#home" className="brand">
+          <span className="brand-icon">T</span>
+          <span>TechShop<span className="brand-pi"> π</span></span>
+        </a>
+        <p>© 2026 TechShop Pi Edition. All rights reserved.</p>
+        <span>Powered by Pi Network π</span>
+      </footer>
 
-{
-  selectedProduct && (
-    <div
-      className="details-overlay"
-      onClick={() => setSelectedProduct(null)}
-    >
-      <div
-        className="details-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          className="details-close"
-          onClick={() => setSelectedProduct(null)}
-        >
-          ×
-        </button>
+      {
+        selectedProduct && (
+          <div
+            className="details-overlay"
+            onClick={() => setSelectedProduct(null)}
+          >
+            <div
+              className="details-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="details-close"
+                onClick={() => setSelectedProduct(null)}
+              >
+                ×
+              </button>
 
-        {selectedProduct.image_url && (
-          <img
-            src={selectedProduct.image_url}
-            alt={selectedProduct.name}
-          />
-        )}
+              {selectedProduct.image_url && (
+                <img
+                  src={selectedProduct.image_url}
+                  alt={selectedProduct.name}
+                />
+              )}
 
-        <h2>{selectedProduct.name}</h2>
+              <h2>{selectedProduct.name}</h2>
 
-        <p>{selectedProduct.description}</p>
+              <p>{selectedProduct.description}</p>
 
-        <div className="details-price">
-          {selectedProduct.price_pi} π
-        </div>
+              <div className="details-price">
+                {selectedProduct.price_pi} π
+              </div>
 
-        <span>
-          {selectedProduct.stock_quantity > 0
-            ? 'Available'
-            : 'Out of Stock'}
-        </span>
-      </div>
-    </div>
-  )
-}
+              <span>
+                {selectedProduct.stock_quantity > 0
+                  ? 'Available'
+                  : 'Out of Stock'}
+              </span>
+            </div>
+          </div>
+        )
+      }
 
     </div >
 

@@ -19,6 +19,7 @@ from backend.app.api.routes.seller_routes import router as seller_router
 from backend.app.api.routes.store_routes import router as store_router
 from backend.app.api.routes.product_routes import router as products_router
 from backend.app.api.routes.cart_routes import router as cart_router
+from backend.app.api.routes.auth_routes import router as auth_router
 
 # FastAPI application instance
 @asynccontextmanager
@@ -45,10 +46,12 @@ app = FastAPI(
 app.include_router(country_config_router, prefix="/api")
 app.include_router(seller_shipping_router, prefix="/api")
 app.include_router(user_router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
 app.include_router(seller_router, prefix="/api")
 app.include_router(store_router, prefix="/api")
 app.include_router(products_router, prefix="/api")
 app.include_router(cart_router, prefix="/api")
+
 
 # CORS middleware configuration
 app.add_middleware(

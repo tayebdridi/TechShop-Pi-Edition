@@ -1,6 +1,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from backend.app.core.pi_auth import get_current_pi_user
 
 from backend.app.database import get_db
 from backend.app.models.user_model import User
@@ -25,10 +26,6 @@ router = APIRouter(
     tags=["Orders"],
 )
 
-# Temporary development identity.
-# Pi authentication will replace this later.
-TEST_CUSTOMER_PI_UID = "TECHSHOP_TEST_USER_001"
-
 
 @router.post(
     "/checkout",
@@ -37,18 +34,9 @@ TEST_CUSTOMER_PI_UID = "TECHSHOP_TEST_USER_001"
 )
 def checkout(
     checkout_data: CheckoutRequest,
+    customer: User = Depends(get_current_pi_user),
     db: Session = Depends(get_db),
 ):
-    customer = db.query(User).filter(
-        User.pi_uid == TEST_CUSTOMER_PI_UID
-    ).first()
-
-    if customer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Test customer not found.",
-        )
-
     try:
         return create_checkout(
             db=db,
