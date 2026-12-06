@@ -15,7 +15,6 @@ from backend.app.schemas.order_schema import (
 
 from backend.app.services.order_service import (
     create_checkout,
-    expire_pending_orders,
     get_customer_orders,
     get_seller_orders,
     CheckoutError,
@@ -51,47 +50,32 @@ def checkout(
         )
 
 
-@router.post("/expire-pending")
-def expire_orders(
-    db: Session = Depends(get_db),
-):
-    try:
-        return expire_pending_orders(db)
-    except CheckoutError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(exc),
-        )
-
 @router.get("/my-orders", response_model=list[OrderResponse])
 def my_orders(
+    customer: User = Depends(get_current_pi_user),
     db: Session = Depends(get_db),
 ):
-    customer = db.query(User).filter(
-        User.pi_uid == TEST_CUSTOMER_PI_UID
-    ).first()
-
-    if customer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Test customer not found.",
-        )
-
     return get_customer_orders(db, customer.id)
 
-@router.get("/seller/{seller_id}", response_model=list[OrderResponse])
+@router.get("/seller/my-orders", response_model=list[OrderResponse])
 def seller_orders(
-    seller_id: int,
+    current_user: User = Depends(get_current_pi_user),
     db: Session = Depends(get_db),
 ):
     seller = db.query(Seller).filter(
-        Seller.id == seller_id
+        Seller.user_id == current_user.id
     ).first()
 
     if seller is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Seller not found.",
+            detail="Seller account not found.",
+        )
+
+    if not seller.is_active or seller.is_suspended:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Seller account is inactive or suspended.",
         )
 
     return get_seller_orders(db, seller.id)
