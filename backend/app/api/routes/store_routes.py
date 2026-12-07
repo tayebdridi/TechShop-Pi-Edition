@@ -14,6 +14,7 @@ from backend.app.services.store_service import (
     get_store_by_slug,
     get_stores,
     get_seller_stores,
+    get_public_store,
     update_store,
     publish_store,
     unpublish_store,
@@ -153,7 +154,7 @@ def get_store_endpoint(
     store_id: int,
     db: Session = Depends(get_db)
 ):
-    store = get_store(db, store_id)
+    store =  get_public_store(db, store_id)
 
     if not store:
         raise HTTPException(status_code=404, detail="Store not found.")

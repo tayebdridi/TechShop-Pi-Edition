@@ -63,8 +63,12 @@ def get_store(db: Session, store_id: int):
 
 
 def get_store_by_slug(db: Session, slug: str):
-    return db.query(Store).filter(
-        Store.slug == slug.lower().strip()
+     return db.query(Store).join(Store.seller).filter(
+        Store.slug == slug.lower().strip(),
+        Store.is_published == True,
+        Store.is_suspended == False,
+        Seller.is_active == True,
+        Seller.is_suspended == False
     ).first()
 
 
@@ -81,6 +85,14 @@ def get_stores(db: Session, published_only: bool = False):
 
     return query.all()
 
+def get_public_store(db: Session, store_id: int):
+    return db.query(Store).join(Store.seller).filter(
+        Store.id == store_id,
+        Store.is_published == True,
+        Store.is_suspended == False,
+        Seller.is_active == True,
+        Seller.is_suspended == False
+    ).first()
 
 def get_seller_stores(db: Session, seller_id: int):
     return db.query(Store).filter(
