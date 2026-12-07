@@ -1,8 +1,8 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
-const API_URL = 'http://192.168.100.13:8000'
+const API_URL = 'http://192.168.100.13:8000/api'
 
 function App() {
   const [products, setProducts] = useState([])
@@ -19,6 +19,7 @@ function App() {
   const [piUser, setPiUser] = useState(null)
   const [piAccessToken, setPiAccessToken] = useState(null)
   const [piLoginLoading, setPiLoginLoading] = useState(false)
+  const piAuthRestored = useRef(false)
   const [piLoginError, setPiLoginError] = useState('')
 
   useEffect(() => {
@@ -27,7 +28,7 @@ function App() {
         setLoading(true)
         setError('')
 
-        const response = await fetch(`${API_URL}/api/products/`)
+        const response = await fetch(`${API_URL}/products/`)
 
         if (!response.ok) {
           throw new Error(`Erreur API : ${response.status}`)
@@ -171,31 +172,31 @@ function App() {
       )
 
       const response = await fetch(`${API_URL}/auth/verify`, {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({
-    accessToken: auth.accessToken,
-  }),
-})
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          accessToken: auth.accessToken,
+        }),
+      })
 
-const verifiedUser = await response.json()
+      const verifiedUser = await response.json()
 
-if (!response.ok) {
-  throw new Error(
-    verifiedUser.detail || 'Échec de la vérification Pi.'
-  )
-}
+      if (!response.ok) {
+        throw new Error(
+          verifiedUser.detail || 'Échec de la vérification Pi.'
+        )
+      }
 
-if (!verifiedUser.authenticated) {
-  throw new Error('Identité Pi non confirmée par TechShop.')
-}
+      if (!verifiedUser.authenticated) {
+        throw new Error('Identité Pi non confirmée par TechShop.')
+      }
 
-setPiUser(auth.user)
-setPiAccessToken(auth.accessToken)
+      setPiUser(auth.user)
+      setPiAccessToken(auth.accessToken)
 
-console.log('Utilisateur vérifié par le backend :', verifiedUser)
+      console.log('Utilisateur vérifié par le backend :', verifiedUser)
 
       console.log('Connexion Pi réussie :', auth.user.username)
 
@@ -206,6 +207,51 @@ console.log('Utilisateur vérifié par le backend :', verifiedUser)
       setPiLoginLoading(false)
     }
   }
+  useEffect(() => {
+    if (piAuthRestored.current) return
+    piAuthRestored.current = true
+
+    const restorePiSession = async () => {
+      try {
+        if (!window.Pi) return
+
+        const auth = await window.Pi.authenticate(
+          ['username'],
+          (payment) => {
+            console.warn(
+              'Paiement Pi incomplet détecté :',
+              payment.identifier
+            )
+          }
+        )
+
+        const response = await fetch(`${API_URL}/auth/verify`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            accessToken: auth.accessToken,
+          }),
+        })
+
+        const verifiedUser = await response.json()
+
+        if (!response.ok || !verifiedUser.authenticated) {
+          throw new Error('Session Pi non vérifiée.')
+        }
+
+        setPiUser(auth.user)
+        setPiAccessToken(auth.accessToken)
+
+        console.log('Session Pi restaurée :', auth.user.username)
+      } catch (err) {
+        console.warn('Restauration de session Pi impossible :', err)
+      }
+    }
+
+    restorePiSession()
+  }, [])
   return (
     <div className="app">
       <header className="navbar">
@@ -249,7 +295,7 @@ console.log('Utilisateur vérifié par le backend :', verifiedUser)
         </div>
         {piLoginError && (
           <p role="alert">{piLoginError}</p>
-      )}
+        )}
       </header>
 
       <main>
