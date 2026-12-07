@@ -24,13 +24,6 @@ router = APIRouter(
     tags=["Sellers"]
 )
 
-
-@router.post(
-    "/users/{user_id}",
-    response_model=SellerResponse,
-    status_code=status.HTTP_201_CREATED
-)
-
 @router.post(
     "/users/{user_id}",
     response_model=SellerResponse,
