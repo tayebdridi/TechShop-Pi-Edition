@@ -1,7 +1,6 @@
 
 from decimal import Decimal
-
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ProductCreate(BaseModel):
@@ -14,17 +13,20 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=150)
-    description: str | None = None
-    price_pi: Decimal | None = Field(
-        default=None,
-        gt=0,
-        max_digits=18,
-        decimal_places=8
-    )
-    stock_quantity: int | None = Field(default=None, ge=0)
-    image_url: str | None = Field(default=None, max_length=500)
+    model_config = ConfigDict(validate_default=False)
 
+    name: str = Field(default=None, min_length=2, max_length=150)
+    description: str | None = None
+    price_pi: Decimal = Field(default=None, gt=0, max_digits=18, decimal_places=8)
+    stock_quantity: int = Field(default=None, ge=0)
+    image_url: str | None = Field(default=None, max_length=500)
+    
+    @field_validator("name", "price_pi", "stock_quantity", mode="before")
+    @classmethod
+    def reject_null_values(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null.")
+        return value
 
 class ProductResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

@@ -7,8 +7,6 @@ from fastapi import FastAPI
 from backend.app.database import Base, engine
 from backend.app.models.product_model import Product
 from backend.app.models.order_model import Order, OrderItem
-from backend.app.api.orders import router as orders_router
-from backend.app.api.routes.country_routes import router as country_router
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,6 +18,8 @@ from backend.app.api.routes.store_routes import router as store_router
 from backend.app.api.routes.product_routes import router as products_router
 from backend.app.api.routes.cart_routes import router as cart_router
 from backend.app.api.routes.auth_routes import router as auth_router
+from backend.app.api.routes.orders_routes import router as orders_router
+from backend.app.api.routes.country_routes import router as country_router
 
 # FastAPI application instance
 @asynccontextmanager
@@ -67,7 +67,7 @@ app.add_middleware(
 )
 
 Base.metadata.create_all(bind=engine)
-from backend.app.api.orders import router as orders_router
+
 app.include_router(orders_router)
 
 @app.get("/")

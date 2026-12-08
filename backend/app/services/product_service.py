@@ -135,6 +135,23 @@ def update_product(db: Session, product: Product, product_data):
     if not update_data:
         return product
 
+    store = db.query(Store).filter(
+        Store.id == product.store_id
+    ).first()
+
+    if not store:
+        raise StoreNotFoundError
+
+    seller = db.query(Seller).filter(
+        Seller.id == store.seller_id
+    ).first()
+
+    if not seller or not seller.is_active or seller.is_suspended:
+        raise SellerInactiveError
+
+    if store.is_suspended:
+        raise StoreInactiveError
+
     new_stock = update_data.get(
         "stock_quantity",
         product.stock_quantity
@@ -179,6 +196,23 @@ def publish_product(db: Session, product: Product):
 
 
 def unpublish_product(db: Session, product: Product):
+    store = db.query(Store).filter(
+        Store.id == product.store_id
+    ).first()
+
+    if not store:
+        raise StoreNotFoundError
+
+    seller = db.query(Seller).filter(
+        Seller.id == store.seller_id
+    ).first()
+
+    if not seller or not seller.is_active or seller.is_suspended:
+        raise SellerInactiveError
+
+    if store.is_suspended:
+        raise StoreInactiveError
+
     product.is_published = False
 
     db.commit()
