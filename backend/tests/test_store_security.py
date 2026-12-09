@@ -18,6 +18,8 @@ from fastapi.testclient import TestClient
 
 from backend.app.main import app
 from backend.app.core.pi_auth import get_current_pi_user
+from backend.app.database import get_db
+from backend.app.api.routes import orders_routes
 
 
 def test_other_seller_cannot_update_store():
@@ -566,3 +568,69 @@ def test_cannot_unpublish_product_when_seller_does_not_exist():
     db.commit.assert_not_called()
 
     
+
+
+def test_suspended_seller_can_access_existing_orders(monkeypatch):
+    db = Mock()
+    seller = SimpleNamespace(
+        id=2,
+        is_active=True,
+        is_suspended=True
+    )
+    db.query.return_value.filter.return_value.first.return_value = seller
+
+    get_orders_mock = Mock(return_value=[])
+    monkeypatch.setattr(
+        orders_routes,
+        "get_seller_orders",
+        get_orders_mock
+    )
+
+    app.dependency_overrides[get_current_pi_user] = (
+        lambda: SimpleNamespace(id=2)
+    )
+    app.dependency_overrides[get_db] = lambda: db
+
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/orders/seller/my-orders")
+
+        assert response.status_code == 200
+        get_orders_mock.assert_called_once_with(db, 2)
+
+    finally:
+        app.dependency_overrides.pop(get_current_pi_user, None)
+        app.dependency_overrides.pop(get_db, None)
+
+
+def test_active_seller_can_access_own_orders(monkeypatch):
+    db = Mock()
+    seller = SimpleNamespace(
+        id=2,
+        is_active=True,
+        is_suspended=False
+    )
+    db.query.return_value.filter.return_value.first.return_value = seller
+
+    get_orders_mock = Mock(return_value=[])
+    monkeypatch.setattr(
+        orders_routes,
+        "get_seller_orders",
+        get_orders_mock
+    )
+
+    app.dependency_overrides[get_current_pi_user] = (
+        lambda: SimpleNamespace(id=2)
+    )
+    app.dependency_overrides[get_db] = lambda: db
+
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/orders/seller/my-orders")
+
+        assert response.status_code == 200
+        get_orders_mock.assert_called_once_with(db, 2)
+
+    finally:
+        app.dependency_overrides.pop(get_current_pi_user, None)
+        app.dependency_overrides.pop(get_db, None)
