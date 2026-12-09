@@ -633,3 +633,51 @@ def test_active_seller_can_access_own_orders(monkeypatch):
     finally:
         app.dependency_overrides.pop(get_current_pi_user, None)
         app.dependency_overrides.pop(get_db, None)
+
+def test_customer_can_access_only_own_orders(monkeypatch):
+    db = Mock()
+
+    get_orders_mock = Mock(return_value=[])
+
+    monkeypatch.setattr(
+        orders_routes,
+        "get_customer_orders",
+        get_orders_mock
+    )
+
+    app.dependency_overrides[get_current_pi_user] = (
+        lambda: SimpleNamespace(id=5)
+    )
+    app.dependency_overrides[get_db] = lambda: db
+
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/orders/my-orders")
+
+        assert response.status_code == 200
+        get_orders_mock.assert_called_once_with(db, 5)
+
+    finally:
+        app.dependency_overrides.pop(get_current_pi_user, None)
+        app.dependency_overrides.pop(get_db, None)
+
+def test_non_seller_cannot_access_seller_orders():
+    db = Mock()
+    db.query.return_value.filter.return_value.first.return_value = None
+
+    app.dependency_overrides[get_current_pi_user] = (
+        lambda: SimpleNamespace(id=99)
+    )
+    app.dependency_overrides[get_db] = lambda: db
+
+    try:
+        with TestClient(app) as client:
+            response = client.get("/api/orders/seller/my-orders")
+
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Seller account not found."
+
+    finally:
+        app.dependency_overrides.pop(get_current_pi_user, None)
+        app.dependency_overrides.pop(get_db, None)
+
