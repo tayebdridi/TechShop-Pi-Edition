@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import Mock
+from backend.app.database import get_db
 
 from backend.app.services.product_service import (
     create_product,
@@ -82,7 +83,6 @@ def test_other_seller_cannot_access_private_stores():
     try:
         with TestClient(app) as client:
             response = client.get("/api/stores/seller/2")
-
         assert response.status_code == 403
 
     finally:
@@ -96,7 +96,6 @@ def test_seller_can_access_own_stores():
     try:
         with TestClient(app) as client:
             response = client.get("/api/stores/seller/2")
-
         assert response.status_code == 200
 
     finally:
