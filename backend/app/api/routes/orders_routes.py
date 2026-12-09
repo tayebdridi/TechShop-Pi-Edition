@@ -72,10 +72,5 @@ def seller_orders(
             detail="Seller account not found.",
         )
 
-    if not seller.is_active or seller.is_suspended:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Seller account is inactive or suspended.",
-        )
 
     return get_seller_orders(db, seller.id)
