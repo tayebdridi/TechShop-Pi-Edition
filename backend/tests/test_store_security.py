@@ -1,3 +1,14 @@
+from backend.app.models.platform_setting_model import PlatformSetting
+from backend.app.services.order_service import create_checkout, CheckoutError
+from backend.app.models.user_model import User
+from backend.app.models.country_model import (
+    PlatformCountryConfig, Country, SellerShippingCountry
+)
+from backend.app.models.cart_model import Cart, CartItem
+from backend.app.models.product_model import Product
+from backend.app.models.store_model import Store
+from backend.app.models.seller_model import Seller
+
 import pytest
 from unittest.mock import Mock
 from backend.app.database import get_db
@@ -681,3 +692,403 @@ def test_non_seller_cannot_access_seller_orders():
         app.dependency_overrides.pop(get_current_pi_user, None)
         app.dependency_overrides.pop(get_db, None)
 
+def test_checkout_rejects_suspended_seller():
+    db = Mock()
+
+    customer = SimpleNamespace(
+        id=5,
+        is_active=True,
+        country_id=1
+    )
+    country_config = SimpleNamespace()
+    shipping_country = SimpleNamespace(id=2, name="France")
+    cart = SimpleNamespace(id=10)
+    cart_item = SimpleNamespace(product_id=20, quantity=1)
+    product = SimpleNamespace(
+        id=20,
+        name="Test Product",
+        is_published=True,
+        is_suspended=False,
+        store_id=30
+    )
+    store = SimpleNamespace(
+        id=30,
+        seller_id=40,
+        is_published=True,
+        is_suspended=False
+    )
+    seller = SimpleNamespace(
+        id=40,
+        country_id=1,
+        display_name="Suspended Seller",
+        is_active=True,
+        is_suspended=True
+    )
+
+    results = {
+        User: customer,
+        PlatformCountryConfig: country_config,
+        Country: shipping_country,
+        Cart: cart,
+        CartItem: [cart_item],
+        Product: product,
+        Store: store,
+        Seller: seller,
+    }
+
+    def mock_query(model):
+        query = Mock()
+        if model == CartItem:
+            query.filter.return_value.all.return_value = results[model]
+        else:
+            query.filter.return_value.first.return_value = results[model]
+        return query
+
+    db.query.side_effect = mock_query
+
+    checkout_data = SimpleNamespace(shipping_country_id=2)
+
+    with pytest.raises(
+        CheckoutError,
+        match="seller.*unavailable"
+    ):
+        create_checkout(db, customer_id=5, checkout_data=checkout_data)
+
+    db.rollback.assert_called_once()
+
+def test_checkout_rejects_suspended_store():
+    db = Mock()
+
+    customer = SimpleNamespace(id=5, is_active=True, country_id=1)
+    shipping_country = SimpleNamespace(id=2, name="France")
+    cart = SimpleNamespace(id=10)
+    cart_item = SimpleNamespace(product_id=20, quantity=1)
+
+    product = SimpleNamespace(
+        id=20,
+        name="Test Product",
+        is_published=True,
+        is_suspended=False,
+        store_id=30
+    )
+
+    store = SimpleNamespace(
+        id=30,
+        seller_id=40,
+        is_published=True,
+        is_suspended=True
+    )
+
+    results = {
+        User: customer,
+        PlatformCountryConfig: SimpleNamespace(),
+        Country: shipping_country,
+        Cart: cart,
+        CartItem: [cart_item],
+        Product: product,
+        Store: store,
+    }
+
+    def mock_query(model):
+        query = Mock()
+
+        if model == CartItem:
+            query.filter.return_value.all.return_value = results[model]
+        else:
+            query.filter.return_value.first.return_value = results[model]
+
+        return query
+
+    db.query.side_effect = mock_query
+
+    checkout_data = SimpleNamespace(shipping_country_id=2)
+
+    with pytest.raises(
+        CheckoutError,
+        match="store.*unavailable"
+    ):
+        create_checkout(db, customer_id=5, checkout_data=checkout_data)
+
+    db.rollback.assert_called_once()
+
+def test_checkout_rejects_suspended_product():
+    db = Mock()
+
+    customer = SimpleNamespace(id=5, is_active=True, country_id=1)
+    cart = SimpleNamespace(id=10)
+    cart_item = SimpleNamespace(product_id=20, quantity=1)
+
+    product = SimpleNamespace(
+        id=20,
+        name="Test Product",
+        is_published=True,
+        is_suspended=True,
+        store_id=30
+    )
+
+    results = {
+        User: customer,
+        PlatformCountryConfig: SimpleNamespace(),
+        Country: SimpleNamespace(id=2, name="France"),
+        Cart: cart,
+        CartItem: [cart_item],
+        Product: product,
+    }
+
+    def mock_query(model):
+        query = Mock()
+        if model == CartItem:
+            query.filter.return_value.all.return_value = results[model]
+        else:
+            query.filter.return_value.first.return_value = results[model]
+        return query
+
+    db.query.side_effect = mock_query
+
+    checkout_data = SimpleNamespace(shipping_country_id=2)
+
+    with pytest.raises(CheckoutError, match="Product.*unavailable"):
+        create_checkout(db, customer_id=5, checkout_data=checkout_data)
+
+    db.rollback.assert_called_once()
+
+def test_checkout_rejects_unpublished_product():
+    db = Mock()
+
+    customer = SimpleNamespace(id=5, is_active=True, country_id=1)
+    cart = SimpleNamespace(id=10)
+    cart_item = SimpleNamespace(product_id=20, quantity=1)
+
+    product = SimpleNamespace(
+        id=20,
+        name="Test Product",
+        is_published=False,
+        is_suspended=False,
+        store_id=30
+    )
+
+    results = {
+        User: customer,
+        PlatformCountryConfig: SimpleNamespace(),
+        Country: SimpleNamespace(id=2, name="France"),
+        Cart: cart,
+        CartItem: [cart_item],
+        Product: product,
+    }
+
+    def mock_query(model):
+        query = Mock()
+        if model == CartItem:
+            query.filter.return_value.all.return_value = results[model]
+        else:
+            query.filter.return_value.first.return_value = results[model]
+        return query
+
+    db.query.side_effect = mock_query
+
+    checkout_data = SimpleNamespace(shipping_country_id=2)
+
+    with pytest.raises(CheckoutError, match="Product.*unavailable"):
+        create_checkout(db, customer_id=5, checkout_data=checkout_data)
+
+    db.rollback.assert_called_once()
+
+def test_checkout_rejects_insufficient_available_stock():
+    db = Mock()
+
+    customer = SimpleNamespace(id=5, is_active=True, country_id=1)
+    cart = SimpleNamespace(id=10)
+    cart_item = SimpleNamespace(product_id=20, quantity=3)
+
+    product = SimpleNamespace(
+        id=20,
+        name="Test Product",
+        is_published=True,
+        is_suspended=False,
+        store_id=30,
+        stock_quantity=5,
+        reserved_quantity=3
+    )
+
+    store = SimpleNamespace(
+        id=30,
+        seller_id=40,
+        is_published=True,
+        is_suspended=False
+    )
+
+    seller = SimpleNamespace(
+        id=40,
+        country_id=1,
+        display_name="Test Seller",
+        is_active=True,
+        is_suspended=False
+    )
+
+    results = {
+        User: customer,
+        PlatformCountryConfig: SimpleNamespace(),
+        Country: SimpleNamespace(id=2, name="France"),
+        Cart: cart,
+        CartItem: [cart_item],
+        Product: product,
+        Store: store,
+        Seller: seller,
+        SellerShippingCountry: SimpleNamespace(),
+    }
+
+    def mock_query(model):
+        query = Mock()
+        if model == CartItem:
+            query.filter.return_value.all.return_value = results[model]
+        else:
+            query.filter.return_value.first.return_value = results[model]
+        return query
+
+    db.query.side_effect = mock_query
+
+    checkout_data = SimpleNamespace(shipping_country_id=2)
+
+    with pytest.raises(CheckoutError, match="Insufficient stock"):
+        create_checkout(db, customer_id=5, checkout_data=checkout_data)
+
+    db.rollback.assert_called_once()
+
+
+def test_checkout_rejects_seller_country_without_pi_selling():
+    db = Mock()
+
+    customer = SimpleNamespace(id=5, is_active=True, country_id=1)
+    cart = SimpleNamespace(id=10)
+    cart_item = SimpleNamespace(product_id=20, quantity=1)
+
+    product = SimpleNamespace(
+        id=20, name="Test Product",
+        price_pi=10,
+        is_published=True, is_suspended=False,
+        store_id=30, stock_quantity=10, reserved_quantity=0
+    )
+
+    store = SimpleNamespace(
+        id=30, seller_id=40,
+        is_published=True, is_suspended=False
+    )
+
+    seller = SimpleNamespace(
+        id=40, country_id=3,
+        display_name="Test Seller",
+        is_active=True, is_suspended=False
+    )
+
+    buying_config = SimpleNamespace(pi_buying_enabled=True)
+    selling_config = SimpleNamespace(pi_selling_enabled=False)
+
+    results = {
+        User: customer,
+        Country: SimpleNamespace(id=2, name="France"),
+        Cart: cart,
+        CartItem: [cart_item],
+        Product: product,
+        Store: store,
+        Seller: seller,
+        SellerShippingCountry: SimpleNamespace(),
+        PlatformSetting: SimpleNamespace(commission_rate=0.05),
+    }
+
+    platform_config_calls = 0
+
+    def mock_query(model):
+        nonlocal platform_config_calls
+        query = Mock()
+
+        if model == PlatformCountryConfig:
+            platform_config_calls += 1
+            config = (
+                buying_config
+                if platform_config_calls == 1
+                else selling_config
+            )
+            query.filter.return_value.first.return_value = config
+
+        elif model == CartItem:
+            query.filter.return_value.all.return_value = results[model]
+
+        else:
+            query.filter.return_value.first.return_value = results[model]
+
+        return query
+
+    db.query.side_effect = mock_query
+
+    checkout_data = SimpleNamespace(shipping_country_id=2)
+
+    with pytest.raises(CheckoutError):
+        create_checkout(db, customer_id=5, checkout_data=checkout_data)
+
+    db.rollback.assert_called_once()
+
+
+def test_checkout_rejects_unauthorized_shipping_country():
+    db = Mock()
+
+    customer = SimpleNamespace(id=5, is_active=True, country_id=1)
+    cart = SimpleNamespace(id=10)
+    cart_item = SimpleNamespace(product_id=20, quantity=1)
+
+    product = SimpleNamespace(
+        id=20,
+        name="Test Product",
+        price_pi=10,
+        is_published=True,
+        is_suspended=False,
+        store_id=30,
+        stock_quantity=10,
+        reserved_quantity=0
+    )
+
+    store = SimpleNamespace(
+        id=30,
+        seller_id=40,
+        is_published=True,
+        is_suspended=False
+    )
+
+    seller = SimpleNamespace(
+        id=40,
+        country_id=3,
+        display_name="Test Seller",
+        is_active=True,
+        is_suspended=False
+    )
+
+    results = {
+        User: customer,
+        PlatformCountryConfig: SimpleNamespace(pi_buying_enabled=True),
+        Country: SimpleNamespace(id=2, name="France"),
+        Cart: cart,
+        CartItem: [cart_item],
+        Product: product,
+        Store: store,
+        Seller: seller,
+        PlatformSetting: SimpleNamespace(commission_rate=0.05),
+        SellerShippingCountry: None,
+    }
+
+    def mock_query(model):
+        query = Mock()
+
+        if model == CartItem:
+            query.filter.return_value.all.return_value = results[model]
+        else:
+            query.filter.return_value.first.return_value = results[model]
+
+        return query
+
+    db.query.side_effect = mock_query
+
+    checkout_data = SimpleNamespace(shipping_country_id=2)
+
+    with pytest.raises(CheckoutError):
+        create_checkout(db, customer_id=5, checkout_data=checkout_data)
+
+    db.rollback.assert_called_once()
