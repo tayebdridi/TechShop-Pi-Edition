@@ -1,5 +1,5 @@
 
-from sqlalchemy import (Boolean, Column, DateTime, ForeignKey, Integer, String, func,)
+from sqlalchemy import (Boolean, Column, DateTime, ForeignKey, Integer, String, func, false)
 from sqlalchemy.orm import relationship
 
 from backend.app.database import Base
@@ -31,6 +31,9 @@ class User(Base):
     )
 
     is_active = Column(Boolean, default=True, nullable=False)
+    is_admin = Column(Boolean, default=False, server_default=false(),
+        nullable=False,
+    )
 
     # Relationships
     country = relationship("Country")

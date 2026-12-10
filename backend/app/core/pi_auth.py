@@ -51,7 +51,7 @@ def get_current_pi_user(
 
     pi_data = response.json()
     pi_uid = pi_data.get("uid")
-
+    print("PI AUTH UID:", pi_uid) # Debugging line
     if not pi_uid:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -75,3 +75,14 @@ def get_current_pi_user(
         )
 
     return user
+
+def get_current_admin(
+    current_user: User = Depends(get_current_pi_user),
+):
+    if not current_user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access required.",
+        )
+
+    return current_user

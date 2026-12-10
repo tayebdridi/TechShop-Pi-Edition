@@ -2,13 +2,14 @@
 import asyncio
 from contextlib import asynccontextmanager
 from backend.app.core.scheduler import expiration_loop
+from fastapi.middleware.cors import CORSMiddleware
 
 from fastapi import FastAPI
 from backend.app.database import Base, engine
 from backend.app.models.product_model import Product
 from backend.app.models.order_model import Order, OrderItem
-
-from fastapi.middleware.cors import CORSMiddleware
+from backend.app.models.seller_earning_model import SellerEarning
+from backend.app.models.order_dispute_model import OrderDispute
 
 from backend.app.api.routes.country_config_routes import router as country_config_router
 from backend.app.api.routes.seller_shipping_routes import router as seller_shipping_router
@@ -20,6 +21,7 @@ from backend.app.api.routes.cart_routes import router as cart_router
 from backend.app.api.routes.auth_routes import router as auth_router
 from backend.app.api.routes.orders_routes import router as orders_router
 from backend.app.api.routes.country_routes import router as country_router
+from backend.app.api.routes.admin_routes import router as admin_router
 
 # FastAPI application instance
 @asynccontextmanager
@@ -51,6 +53,7 @@ app.include_router(seller_router, prefix="/api")
 app.include_router(store_router, prefix="/api")
 app.include_router(products_router, prefix="/api")
 app.include_router(cart_router, prefix="/api")
+app.include_router(admin_router, prefix="/api")
 
 
 # CORS middleware configuration

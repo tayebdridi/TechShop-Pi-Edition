@@ -13,7 +13,8 @@ from backend.app.models.cart_model import Cart, CartItem
 from backend.app.models.order_model import Order, OrderItem
 from backend.app.models.payment_model import Payment
 from backend.app.models.platform_setting_model import PlatformSetting
-
+from backend.app.models.seller_earning_model import SellerEarning
+from backend.app.models.order_dispute_model import OrderDispute
 
 __all__ = [
     "Country",
@@ -29,4 +30,6 @@ __all__ = [
     "OrderItem",
     "Payment",
     "PlatformSetting",
+    "SellerEarning",
+    "OrderDispute",
 ]
