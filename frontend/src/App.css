@@ -1024,3 +1024,78 @@ footer p, footer > span {
     font-size: 12px;
   }
 }
+
+/* ADMIN PANEL */
+.admin-panel {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 25px;
+  background: #171727;
+  border: 1px solid #343451;
+  border-radius: 16px;
+  color: white;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.admin-users {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.admin-user {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background: #222238;
+  border-radius: 10px;
+}
+
+.admin-action-button {
+  padding: 10px 18px;
+  border: 1px solid #8065ff;
+  border-radius: 8px;
+  background: #6848e8;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-action-button:hover {
+  background: #8065ff;
+  transform: translateY(-2px);
+}
+
+.admin-action-button:active {
+  transform: translateY(0);
+}
+
+.admin-close-button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #aaa;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-close-button:hover {
+  background: #6848e8;
+  color: white;
+  transform: rotate(90deg);
+}

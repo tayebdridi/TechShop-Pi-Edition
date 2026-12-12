@@ -16,3 +16,16 @@ class UserResponse(BaseModel):
     username: str | None
     country_id: int | None
     is_active: bool
+
+
+class AdminUserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str | None
+    country_id: int | None
+    is_active: bool
+    is_admin: bool
+
+class AdminUserStatusUpdate(BaseModel):
+    is_active: bool

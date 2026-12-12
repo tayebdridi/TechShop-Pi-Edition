@@ -76,6 +76,7 @@ def seller_orders(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Seller account not found.",
         )
+    return get_seller_orders(db, seller.id)
 
 @router.post("/seller/{order_id}/ship")
 def ship_order(

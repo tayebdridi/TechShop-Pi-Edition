@@ -15,6 +15,7 @@ from backend.app.models.payment_model import Payment
 from backend.app.models.platform_setting_model import PlatformSetting
 from backend.app.models.seller_earning_model import SellerEarning
 from backend.app.models.order_dispute_model import OrderDispute
+from backend.app.models.store_moderation_model import StoreModerationCase
 
 __all__ = [
     "Country",
@@ -32,4 +33,5 @@ __all__ = [
     "PlatformSetting",
     "SellerEarning",
     "OrderDispute",
+    "StoreModerationCase",
 ]
