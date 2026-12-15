@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from backend.app.core.pi_auth import get_current_pi_user
 from backend.app.services.seller_service import get_seller_by_user
 from backend.app.database import get_db
+from backend.app.models.store_moderation_model import StoreModerationCase
+from backend.app.schemas.store_moderation_schema import StoreModerationCreate
 from backend.app.schemas.store_schema import (
     StoreCreate,
     StoreUpdate,
@@ -30,6 +32,48 @@ router = APIRouter(
     tags=["Stores"]
 )
 
+@router.post("/{store_id}/report", status_code=status.HTTP_201_CREATED)
+def report_store(
+    store_id: int,
+    report_data: StoreModerationCreate,
+    current_user=Depends(get_current_pi_user),
+    db: Session = Depends(get_db),
+):
+    store = get_public_store(db, store_id)
+
+    if not store:
+        raise HTTPException(
+            status_code=404,
+            detail="Store not found.",
+        )
+
+    reporter_seller = get_seller_by_user(db, current_user.id)
+
+    if reporter_seller and store.seller_id == reporter_seller.id:
+        raise HTTPException(
+            status_code=400,
+            detail="You cannot report your own store.",
+        )
+
+    report = StoreModerationCase(
+        store_id=store.id,
+        seller_id=store.seller_id,
+        reported_by_user_id=current_user.id,
+        violation_type=report_data.violation_type,
+        severity=report_data.severity,
+        description=report_data.description,
+        evidence=report_data.evidence,
+    )
+
+    db.add(report)
+    db.commit()
+    db.refresh(report)
+
+    return {
+        "message": "Store report submitted successfully.",
+        "case_id": report.id,
+        "status": report.status,
+    }
 
 # Create a store
 @router.post(
@@ -76,11 +120,9 @@ def create_store_endpoint(
 # List stores
 @router.get("/", response_model=list[StoreResponse])
 def list_stores(
-    published_only: bool = True,
     db: Session = Depends(get_db)
 ):
-    return get_stores(db, published_only)
-
+    return get_stores(db, published_only=True)
 
 # Get store by slug
 @router.get("/slug/{slug}", response_model=StoreResponse)

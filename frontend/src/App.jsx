@@ -10,6 +10,11 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showCart, setShowCart] = useState(false)
+
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [notifications, setNotifications] = useState([])
+  const [showNotifications, setShowNotifications] = useState(false)
+
   const [selectedProduct, setSelectedProduct] = useState(null)
   const [orders, setOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(false)
@@ -26,8 +31,14 @@ function App() {
   const [adminLoading, setAdminLoading] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)
   const [adminUsers, setAdminUsers] = useState([])
+  const [adminStores, setAdminStores] = useState([])
+  const [adminStoresLoading, setAdminStoresLoading] = useState(false)
+  const [adminStoresError, setAdminStoresError] = useState('')
   const [adminUsersLoading, setAdminUsersLoading] = useState(false)
   const [adminUsersError, setAdminUsersError] = useState('')
+  const [moderationCases, setModerationCases] = useState([])
+  const [moderationLoading, setModerationLoading] = useState(false)
+  const [moderationError, setModerationError] = useState('')
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -38,14 +49,14 @@ function App() {
         const response = await fetch(`${API_URL}/products/`)
 
         if (!response.ok) {
-          throw new Error(`Erreur API : ${response.status}`)
+          throw new Error(`API Error : ${response.status}`)
         }
 
         const data = await response.json()
         setProducts(data)
       } catch (err) {
-        console.error('Erreur de chargement :', err)
-        setError('Impossible de charger les produits. Vérifiez que le serveur est démarré.')
+        console.error('Error loading products :', err)
+        setError('Unable to load products. Please check if the server is running.')
       } finally {
         setLoading(false)
       }
@@ -57,29 +68,51 @@ function App() {
   useEffect(() => {
     const fetchCart = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/cart/1`)
+        const response = await fetch(`${API_URL}/cart/1`)
 
         if (!response.ok) {
-          throw new Error(`Erreur API : ${response.status}`)
+          throw new Error(`API Error : ${response.status}`)
         }
 
         const data = await response.json()
         setCart(data.items)
       } catch (err) {
-        console.error('Erreur de chargement du panier :', err)
+        console.error('Error loading cart :', err)
       }
     }
 
     fetchCart()
   }, [])
 
+  useEffect(() => {
+    if (piAccessToken) {
+      fetchUnreadCount(piAccessToken)
+    }
+  }, [piAccessToken])
+
+  const fetchMyNotifications = async (token) => {
+    try {
+      const response = await fetch(`${API_URL}/notifications/`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      if (!response.ok) return
+
+      const data = await response.json()
+      setNotifications(data)
+    } catch (error) {
+      console.error('Erreur notifications :', error)
+    }
+  }
 
   const addToCart = async (product) => {
-    console.log("Produit cliqué :", product)
-    console.log("ID du produit :", product.id)
+    console.log("Product clicked :", product)
+    console.log("Product ID :", product.id)
 
     try {
-      const response = await fetch(`${API_URL}/api/cart/1/items`, {
+      const response = await fetch(`${API_URL}/cart/1/items`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -93,13 +126,13 @@ function App() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || `Erreur API : ${response.status}`)
+        throw new Error(data.detail || `API Error : ${response.status}`)
       }
 
       setCart(data.items)
 
     } catch (err) {
-      console.error("Erreur d'ajout au panier :", err)
+      console.error("Error adding to cart :", err)
       alert(err.message)
     }
   }
@@ -109,8 +142,8 @@ function App() {
     try {
       // Si la quantité atteint zéro, supprimer l'article
       const url = quantity === 0
-        ? `${API_URL}/api/cart/1/items/${itemId}`
-        : `${API_URL}/api/cart/1/items/${itemId}`
+        ? `${API_URL}/cart/1/items/${itemId}`
+        : `${API_URL}/cart/1/items/${itemId}`
 
       const response = await fetch(url, {
         method: quantity === 0 ? 'DELETE' : 'PATCH',
@@ -125,13 +158,13 @@ function App() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.detail || `Erreur API : ${response.status}`)
+        throw new Error(data.detail || `API Error : ${response.status}`)
       }
 
       setCart(data.items)
 
     } catch (err) {
-      console.error("Erreur de modification du panier :", err)
+      console.error("Error modifying cart :", err)
       alert(err.message)
     }
   }
@@ -145,17 +178,34 @@ function App() {
       const response = await fetch(`${API_URL}/orders/my-orders`)
 
       if (!response.ok) {
-        throw new Error(`Erreur API : ${response.status}`)
+        throw new Error(`API Error : ${response.status}`)
       }
 
       const data = await response.json()
       setOrders(data)
 
     } catch (err) {
-      console.error('Erreur de chargement des commandes :', err)
-      setOrdersError('Impossible de charger vos commandes.')
+      console.error('Error loading orders :', err)
+      setOrdersError('Unable to load your orders.')
     } finally {
       setOrdersLoading(false)
+    }
+  }
+
+  const fetchUnreadCount = async (token) => {
+    try {
+      const response = await fetch(`${API_URL}/notifications/unread-count`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      if (!response.ok) return
+
+      const data = await response.json()
+      setUnreadCount(data.unread_count)
+    } catch (error) {
+      console.error('Erreur notifications :', error)
     }
   }
 
@@ -171,7 +221,7 @@ function App() {
 
       setIsAdmin(response.ok)
     } catch (err) {
-      console.error('Erreur de vérification administrateur :', err)
+      console.error('Error checking admin access :', err)
       setIsAdmin(false)
     } finally {
       setAdminLoading(false)
@@ -190,7 +240,7 @@ function App() {
       })
 
       if (!response.ok) {
-        throw new Error('Impossible de récupérer les utilisateurs.')
+        throw new Error('Unable to fetch users.')
       }
 
       const data = await response.json()
@@ -203,32 +253,152 @@ function App() {
     }
   }
 
-  const updateUserStatus = async (userId, isActive) => {
-  try {
-    const response = await fetch(`${API_URL}/admin/users/${userId}/status`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${piAccessToken}`,
-      },
-      body: JSON.stringify({ is_active: isActive }),
-    })
+  const fetchAdminStores = async () => {
+    try {
+      setAdminStoresLoading(true)
+      setAdminStoresError('')
 
-    const data = await response.json()
+      const response = await fetch(`${API_URL}/admin/stores`, {
+        headers: {
+          Authorization: `Bearer ${piAccessToken}`,
+        },
+      })
 
-    if (!response.ok) {
-      throw new Error(data.detail || 'Erreur lors de la modification')
+      if (!response.ok) {
+        throw new Error('Unable to fetch stores.')
+      }
+
+      const data = await response.json()
+      setAdminStores(data)
+
+    } catch (err) {
+      setAdminStoresError(err.message)
+    } finally {
+      setAdminStoresLoading(false)
+    }
+  }
+
+  const updateStoreStatus = async (storeId, isSuspended) => {
+    try {
+      const response = await fetch(
+        `${API_URL}/admin/stores/${storeId}/status`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${piAccessToken}`,
+          },
+          body: JSON.stringify({
+            is_suspended: isSuspended,
+          }),
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Unable to update store status.')
+      }
+
+      await fetchAdminStores()
+
+      alert(data.message)
+
+    } catch (error) {
+      setAdminStoresError(error.message)
+    }
+  }
+
+  const fetchModerationCases = async () => {
+    try {
+      setModerationLoading(true)
+      setModerationError('')
+
+      const response = await fetch(`${API_URL}/admin/store-moderation`, {
+        headers: {
+          Authorization: `Bearer ${piAccessToken}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Unable to load store moderation cases.')
+      }
+
+      const data = await response.json()
+      setModerationCases(data)
+
+    } catch (error) {
+      setModerationError(error.message)
+    } finally {
+      setModerationLoading(false)
+    }
+  }
+
+  const decideModerationCase = async (caseId, action) => {
+    const resolution = window.prompt(
+      `Enter the resolution for this action (${action}):`
+    )
+
+    if (!resolution || resolution.trim().length < 5) {
+      return
     }
 
-    setAdminUsers((currentUsers) =>
-      currentUsers.map((user) =>
-        user.id === userId ? { ...user, is_active: data.is_active } : user
+    try {
+      const response = await fetch(
+        `${API_URL}/admin/store-moderation/${caseId}/decision`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${piAccessToken}`,
+          },
+          body: JSON.stringify({
+            action,
+            resolution: resolution.trim(),
+          }),
+        }
       )
-    )
-  } catch (error) {
-    setAdminUsersError(error.message)
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Unable to process moderation decision.')
+      }
+
+      await fetchModerationCases()
+      alert(data.message)
+
+    } catch (error) {
+      setModerationError(error.message)
+    }
   }
-}
+
+  const updateUserStatus = async (userId, isActive) => {
+    try {
+      const response = await fetch(`${API_URL}/admin/users/${userId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${piAccessToken}`,
+        },
+        body: JSON.stringify({ is_active: isActive }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'API Error : Failed to update user status')
+      }
+
+      setAdminUsers((currentUsers) =>
+        currentUsers.map((user) =>
+          user.id === userId ? { ...user, is_active: data.is_active } : user
+        )
+      )
+    } catch (error) {
+      setAdminUsersError(error.message)
+    }
+  }
   const handlePiLogin = async () => {
     try {
       setPiLoginLoading(true)
@@ -274,13 +444,13 @@ function App() {
       setPiAccessToken(auth.accessToken)
       await checkAdminAccess(auth.accessToken)
 
-      console.log('Utilisateur vérifié par le backend :', verifiedUser)
+      console.log('User verified by backend :', verifiedUser)
 
-      console.log('Connexion Pi réussie :', auth.user.username)
+      console.log('Login successful :', auth.user.username)
 
     } catch (err) {
-      console.error('Erreur de connexion Pi :', err)
-      setPiLoginError(err.message || 'Échec de la connexion Pi.')
+      console.error('Login error :', err)
+      setPiLoginError(err.message || 'Pi Login Failed.')
     } finally {
       setPiLoginLoading(false)
     }
@@ -297,7 +467,7 @@ function App() {
           ['username'],
           (payment) => {
             console.warn(
-              'Paiement Pi incomplet détecté :',
+              'Incomplete Pi Payment Detected :',
               payment.identifier
             )
           }
@@ -316,16 +486,16 @@ function App() {
         const verifiedUser = await response.json()
 
         if (!response.ok || !verifiedUser.authenticated) {
-          throw new Error('Session Pi non vérifiée.')
+          throw new Error('Pi Session could not be verified.')
         }
 
         setPiUser(auth.user)
         setPiAccessToken(auth.accessToken)
         await checkAdminAccess(auth.accessToken)
 
-        console.log('Session Pi restaurée :', auth.user.username)
+        console.log('Pi Session restored :', auth.user.username)
       } catch (err) {
-        console.warn('Restauration de session Pi impossible :', err)
+        console.warn('Failed to restore Pi session :', err)
       }
     }
 
@@ -366,6 +536,25 @@ function App() {
         </nav>
 
         <div className="nav-actions">
+          <button
+            className="notification-button"
+            onClick={() => {
+              const nextState = !showNotifications
+              setShowNotifications(nextState)
+
+              if (nextState && piAccessToken) {
+                fetchMyNotifications(piAccessToken)
+              }
+            }}
+            aria-label="Notifications"
+          >
+            🔔
+            {unreadCount > 0 && (
+              <span className="notification-badge">
+                {unreadCount}
+              </span>
+            )}
+          </button>
           <button className="cart-button"
             onClick={() => setShowCart(true)}
           >
@@ -377,10 +566,10 @@ function App() {
             disabled={piLoginLoading}
           >
             {piLoginLoading
-              ? 'Connexion...'
+              ? 'Connecting...'
               : piUser
                 ? `π ${piUser.username}`
-                : 'π Connexion'}
+                : 'π Sign In'}
           </button>
         </div>
         {piLoginError && (
@@ -388,18 +577,43 @@ function App() {
         )}
       </header>
 
+      {showNotifications && (
+        <section className="notifications-panel">
+          <div className="notifications-header">
+            <h3>Notifications</h3>
+            <button onClick={() => setShowNotifications(false)}>✕</button>
+          </div>
+
+          {!piAccessToken ? (
+            <p>Connectez-vous avec Pi pour consulter vos notifications.</p>
+          ) : notifications.length === 0 ? (
+            <p>Aucune notification.</p>
+          ) : (
+            notifications.map((notification) => (
+              <article className="notification-item" key={notification.id}>
+                <strong>{notification.title}</strong>
+                <p>{notification.message}</p>
+                <small>
+                  {new Date(notification.created_at).toLocaleString()}
+                </small>
+              </article>
+            ))
+          )}
+        </section>
+      )}
+
       <main>
         {showAdmin ? (
           <section className="admin-panel">
             <div className="admin-header">
               <h2>Administration</h2>
-            <button
-              className="admin-close-button"
-              onClick={() => setShowAdmin(false)}
-              aria-label="Fermer l'administration"
-            >
-              ✕
-            </button>
+              <button
+                className="admin-close-button"
+                onClick={() => setShowAdmin(false)}
+                aria-label="Close administration"
+              >
+                ✕
+              </button>
             </div>
 
             <button
@@ -407,7 +621,7 @@ function App() {
               onClick={fetchAdminUsers}
               disabled={adminUsersLoading}
             >
-              {adminUsersLoading ? 'Chargement...' : 'Charger les utilisateurs'}
+              {adminUsersLoading ? 'Loading...' : 'Load Users'}
             </button>
 
             {adminUsersError && (
@@ -419,17 +633,129 @@ function App() {
                 .sort((a, b) => Number(b.is_admin) - Number(a.is_admin))
                 .map((user) => (
                   <div className="admin-user" key={user.id}>
-                    <strong>{user.username || `Utilisateur #${user.id}`}</strong>
-                    <span>{user.is_admin ? 'Administrateur' : 'Utilisateur'}</span>
-                    <span>{user.is_active ? 'Actif' : 'Désactivé'}</span>
+                    <strong>{user.username || `User #${user.id}`}</strong>
+                    <span>{user.is_admin ? 'Administrator' : 'User'}</span>
+                    <span>{user.is_active ? 'Active' : 'Suspended'}</span>
                     <button
                       className="admin-action-button"
                       onClick={() => updateUserStatus(user.id, !user.is_active)}
                     >
-                    {user.is_active ? 'Désactiver' : 'Activer'}
+                      {user.is_active ? 'Deactivate' : 'Activate'}
                     </button>
                   </div>
                 ))}
+              <section className="admin-moderation">
+                <section className="admin-stores">
+                  <h3>Store Management</h3>
+
+                  <button
+                    className="admin-action-button"
+                    onClick={fetchAdminStores}
+                    disabled={adminStoresLoading}
+                  >
+                    {adminStoresLoading ? 'Loading...' : 'Load stores'}
+                  </button>
+
+                  {adminStoresError && (
+                    <p role="alert">{adminStoresError}</p>
+                  )}
+
+                  {adminStores.map((store) => (
+                    <div className="admin-user" key={store.id}>
+                      <strong>{store.name || `Store #${store.id}`}</strong>
+                      <span>Store #{store.id}</span>
+                      <span>
+                        {store.is_suspended ? 'Suspended' : 'Active'}
+                      </span>
+
+                      <button
+                        className="admin-action-button"
+                        onClick={() => updateStoreStatus(
+                          store.id,
+                          !store.is_suspended
+                        )}
+                      >
+                        {store.is_suspended ? 'Reactivate' : 'Suspend'}
+                      </button>
+                    </div>
+                  ))}
+                </section>
+                <h3>Store Moderation</h3>
+
+                <button
+                  className="admin-action-button"
+                  onClick={fetchModerationCases}
+                  disabled={moderationLoading}
+                >
+                  {moderationLoading ? 'Loading...' : 'Load moderation cases'}
+                </button>
+
+                {moderationError && (
+                  <p role="alert">{moderationError}</p>
+                )}
+
+                {moderationCases.length === 0 && !moderationLoading ? (
+                  <p>No moderation cases found.</p>
+                ) : moderationCases.length > 0 && (
+                  <div className="moderation-table-container">
+                    <table className="moderation-table">
+                      <thead>
+                        <tr>
+                          <th>Case</th>
+                          <th>Store</th>
+                          <th>Seller</th>
+                          <th>Violation</th>
+                          <th>Severity</th>
+                          <th>Status</th>
+                          <th>Description</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {moderationCases.map((item) => (
+                          <tr key={item.id}>
+                            <td>#{item.id}</td>
+                            <td>#{item.store_id}</td>
+                            <td>#{item.seller_id}</td>
+                            <td>{item.violation_type}</td>
+                            <td>
+                              <span className={`moderation-severity ${item.severity}`}>
+                                {item.severity}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`moderation-status ${item.status}`}>
+                                {item.status}
+                              </span>
+                            </td>
+                            <td>{item.description}</td>
+                            <td>
+                              {item.status === 'open' ? (
+                                <div className="moderation-actions">
+                                  <button onClick={() => decideModerationCase(item.id, 'dismiss')}>
+                                    Dismiss
+                                  </button>
+
+                                  <button onClick={() => decideModerationCase(item.id, 'warn')}>
+                                    Warn
+                                  </button>
+
+                                  <button onClick={() => decideModerationCase(item.id, 'suspend')}>
+                                    Suspend
+                                  </button>
+                                </div>
+                              ) : (
+                                <span>Completed</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
             </div>
           </section>
         ) : (

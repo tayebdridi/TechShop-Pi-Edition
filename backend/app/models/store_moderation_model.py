@@ -49,7 +49,7 @@ class StoreModerationCase(Base):
         nullable=False,
         index=True,
     )
-
+    decision = Column(String(30), nullable=True)
     suspension_triggered = Column(
         Boolean,
         default=False,

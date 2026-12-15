@@ -73,7 +73,6 @@ def get_current_pi_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="TechShop account is inactive.",
         )
-
     return user
 
 def get_current_admin(

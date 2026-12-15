@@ -16,6 +16,7 @@ from backend.app.models.platform_setting_model import PlatformSetting
 from backend.app.models.seller_earning_model import SellerEarning
 from backend.app.models.order_dispute_model import OrderDispute
 from backend.app.models.store_moderation_model import StoreModerationCase
+from backend.app.models.notification_model import Notification
 
 __all__ = [
     "Country",
@@ -34,4 +35,5 @@ __all__ = [
     "SellerEarning",
     "OrderDispute",
     "StoreModerationCase",
+    "Notification",
 ]

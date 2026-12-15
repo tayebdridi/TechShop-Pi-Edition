@@ -33,3 +33,6 @@ class StoreResponse(BaseModel):
     is_published: bool
     is_suspended: bool
     created_at: datetime
+
+class AdminStoreStatusUpdate(BaseModel):
+    is_suspended: bool
