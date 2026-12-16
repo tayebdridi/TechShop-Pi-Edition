@@ -961,6 +961,27 @@ footer p, footer > span {
   color: #fbbf24 !important;
 }
 
+.order-status.paid {
+  background: #22c55e20;
+  color: #4ade80 !important;
+}
+
+.order-status.shipped {
+  background: #3b82f620;
+  color: #60a5fa !important;
+}
+
+.order-status.delivered {
+  background: #10b98120;
+  color: #34d399 !important;
+}
+
+.order-status.cancelled,
+.order-status.refunded {
+  background: #ef444420;
+  color: #fca5a5 !important;
+}
+
 .order-items {
   display: flex;
   flex-direction: column;
@@ -1280,4 +1301,84 @@ footer p, footer > span {
 .notification-item small {
   color: var(--muted);
   font-size: 10px;
+}
+
+.order-card {
+  transition: border-color 0.2s ease;
+}
+
+.order-view-hint {
+  display: block;
+  margin: 18px auto 0;
+  width: 100%;
+  text-align: center;
+  padding: 10px 0 0;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: #a855f7;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.order-view-hint:hover {
+  color: #c084fc;
+  text-decoration: underline;
+}
+
+
+
+
+
+.order-details-modal {
+  max-width: 650px;
+  padding: 30px;
+  background: #111528;
+}
+
+.order-details-modal h2 {
+  margin: 0 40px 20px 0;
+  color: #c084fc;
+  font-size: 1.4rem;
+}
+
+.order-details-modal h3 {
+  margin-top: 25px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: #a78bfa;
+}
+
+.order-details-modal p {
+  margin: 7px 0;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+
+.order-details-modal > div:not(.details-close) {
+  margin-bottom: 12px;
+}
+
+.order-details-modal .details-price {
+  margin-top: 25px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #a855f720;
+  color: #c084fc;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.order-details-modal .details-close {
+  width: 35px;
+  height: 35px;
+  border-radius: 8px;
+  background: #252b40;
+  transition: background 0.2s ease;
+}
+
+.order-details-modal .details-close:hover {
+  background: #a855f7;
 }

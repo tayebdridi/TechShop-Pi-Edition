@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
-const API_URL = 'http://192.168.100.13:8000/api'
+// const API_URL = 'http://192.168.100.13:8000/api'
+const API_URL = '/api'
 
 function App() {
   const [products, setProducts] = useState([])
@@ -20,6 +21,7 @@ function App() {
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [ordersError, setOrdersError] = useState('')
   const [showOrders, setShowOrders] = useState(false)
+  const [selectedOrder, setSelectedOrder] = useState(null)
 
   const [piUser, setPiUser] = useState(null)
   const [piAccessToken, setPiAccessToken] = useState(null)
@@ -170,12 +172,17 @@ function App() {
   }
 
   const fetchMyOrders = async () => {
+    console.log('FETCH MY ORDERS CALLED') // Debug log to confirm the function is called
     try {
       setOrdersLoading(true)
       setOrdersError('')
       setShowOrders(true)
 
-      const response = await fetch(`${API_URL}/orders/my-orders`)
+      const response = await fetch(`${API_URL}/orders/my-orders`, {
+        headers: {
+          Authorization: `Bearer ${piAccessToken}`,
+        },
+      })
 
       if (!response.ok) {
         throw new Error(`API Error : ${response.status}`)
@@ -874,6 +881,7 @@ function App() {
                               </div>
                             </div>
                           </div>
+                          
                         </article>
 
                       ))
@@ -905,6 +913,7 @@ function App() {
                     </div>
 
                     <button
+                      type="button"
                       className="details-button"
                       onClick={() => setShowOrders(false)}
                     >
@@ -921,7 +930,10 @@ function App() {
                   ) : (
                     <div className="orders-list">
                       {orders.map((order) => (
-                        <article className="order-card" key={order.id}>
+                        <article
+                          className="order-card"
+                          key={order.id}
+                        >
                           <div className="order-header">
                             <div>
                               <h3>{order.order_number}</h3>
@@ -931,7 +943,15 @@ function App() {
                             </div>
 
                             <span className={`order-status ${order.status}`}>
-                              {order.status.replaceAll('_', ' ')}
+                              {{
+                                pending_payment: 'En attente de paiement',
+                                paid: 'Payée',
+                                shipped: 'Expédiée',
+                                delivered: 'Livrée',
+                                expired: 'Expirée',
+                                cancelled: 'Annulée',
+                                refunded: 'Remboursée',
+                              }[order.status] || order.status.replaceAll('_', ' ')}
                             </span>
                           </div>
 
@@ -948,10 +968,16 @@ function App() {
                             <span>Total</span>
                             <strong>{Number(order.total_pi).toFixed(2)} π</strong>
                           </div>
-
-                          <p className="order-delivery">
-                            Delivery: {order.shipping_city}, {order.shipping_country}
-                          </p>
+                          <button
+                            type="button"
+                            className="order-view-hint"
+                            onClick={() => {
+                              console.log("Commande sélectionnée :", order)
+                              setSelectedOrder(order)
+                            }}
+                          >
+                            Voir les détails →
+                          </button>
                         </article>
                       ))}
                     </div>
@@ -1046,47 +1072,104 @@ function App() {
         <span>Powered by Pi Network π</span>
       </footer>
 
-      {
-        selectedProduct && (
+      {selectedProduct && (
+        <div
+          className="details-overlay"
+          onClick={() => setSelectedProduct(null)}
+        >
           <div
-            className="details-overlay"
-            onClick={() => setSelectedProduct(null)}
+            className="details-modal"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div
-              className="details-modal"
-              onClick={(e) => e.stopPropagation()}
+            <button
+              className="details-close"
+              onClick={() => setSelectedProduct(null)}
             >
-              <button
-                className="details-close"
-                onClick={() => setSelectedProduct(null)}
-              >
-                ×
-              </button>
+              ×
+            </button>
 
-              {selectedProduct.image_url && (
-                <img
-                  src={selectedProduct.image_url}
-                  alt={selectedProduct.name}
-                />
-              )}
+            {selectedProduct.image_url && (
+              <img
+                src={selectedProduct.image_url}
+                alt={selectedProduct.name}
+              />
+            )}
 
-              <h2>{selectedProduct.name}</h2>
+            <h2>{selectedProduct.name}</h2>
 
-              <p>{selectedProduct.description}</p>
+            <p>{selectedProduct.description}</p>
 
-              <div className="details-price">
-                {selectedProduct.price_pi} π
-              </div>
-
-              <span>
-                {selectedProduct.stock_quantity > 0
-                  ? 'Available'
-                  : 'Out of Stock'}
-              </span>
+            <div className="details-price">
+              {selectedProduct.price_pi} π
             </div>
+
+            <span>
+              {selectedProduct.stock_quantity > 0
+                ? 'Available'
+                : 'Out of Stock'}
+            </span>
           </div>
-        )
-      }
+        </div>
+      )}
+
+      {selectedOrder && (
+        <div
+          className="details-overlay"
+          onClick={() => setSelectedOrder(null)}
+        >
+          <div
+            className="details-modal order-details-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="details-close"
+              onClick={() => setSelectedOrder(null)}
+            >
+              ×
+            </button>
+
+            <h2>Commande {selectedOrder.order_number}</h2>
+
+            <p>Statut : {selectedOrder.status}</p>
+
+            <p>
+              Date : {new Date(selectedOrder.created_at).toLocaleDateString('fr-FR')}
+            </p>
+
+            <h3>Livraison</h3>
+            <p>{selectedOrder.recipient_name}</p>
+            <p>{selectedOrder.recipient_phone}</p>
+            <p>
+              {selectedOrder.shipping_address_line1}
+              {selectedOrder.shipping_address_line2 &&
+                `, ${selectedOrder.shipping_address_line2}`}
+            </p>
+            <p>
+              {selectedOrder.shipping_postal_code} {selectedOrder.shipping_city}
+            </p>
+            <p>{selectedOrder.shipping_state}</p>
+            <p>{selectedOrder.shipping_country}</p>
+
+            <h3>Articles</h3>
+            {selectedOrder.items?.map((item) => (
+              <div key={item.id}>
+                <strong>{item.product_name}</strong>
+                <p>{item.store_name}</p>
+                <p>
+                  {item.quantity} × {item.unit_price_pi} π
+                  = {item.subtotal_pi} π
+                </p>
+              </div>
+            ))}
+
+            <div className="details-price">
+              Total : {selectedOrder.total_pi} π
+            </div>
+            <p>Commission : {selectedOrder.commission_pi} π</p>
+            <p>Revenu vendeur : {selectedOrder.seller_net_pi} π</p>
+          </div>
+        </div>
+      )}
 
     </div >
 
